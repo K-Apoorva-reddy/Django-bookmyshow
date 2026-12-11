@@ -1,0 +1,34 @@
+﻿.env
+.env.*
+!.env.example
+
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+venv/
+.venv/
+env/
+
+staticfiles/
+media/
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+.vscode/
+.idea/
+
+.DS_Store
+Thumbs.db
+
+node_modules/
+
+# Temporary testing and recovery scripts
+recover_captured_payment.py
+test_*.py
+
+# Backup files
+*_backup*.py
+*_backup*.html
