@@ -1,0 +1,653 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<style>
+    /* ================================
+       BOOKMYSEAT - PREMIUM HOMEPAGE
+    ================================= */
+
+    .bm-home {
+        background: #101014;
+        color: #f5f5f7;
+        min-height: 100vh;
+        padding-bottom: 60px;
+        font-family: Arial, sans-serif;
+    }
+
+    .bm-home * {
+        box-sizing: border-box;
+    }
+
+    .bm-container {
+        width: 92%;
+        max-width: 1320px;
+        margin: auto;
+    }
+
+    /* HERO SECTION */
+    .bm-hero {
+        min-height: 430px;
+        display: flex;
+        align-items: center;
+        padding: 65px 7%;
+        background:
+            linear-gradient(90deg, #101014 5%, rgba(16, 16, 20, .92) 45%, rgba(16, 16, 20, .25)),
+            radial-gradient(circle at 80% 50%, #792b40, #241c2e 45%, #101014 75%);
+        border-radius: 0 0 24px 24px;
+    }
+
+    .bm-hero-content {
+        max-width: 650px;
+    }
+
+    .bm-tag {
+        color: #ff5470;
+        font-size: 13px;
+        font-weight: bold;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+    }
+
+    .bm-hero h1 {
+        font-size: clamp(38px, 6vw, 66px);
+        font-weight: 800;
+        line-height: 1.08;
+        margin: 18px 0;
+        color: white;
+    }
+
+    .bm-hero p {
+        color: #c4c2ca;
+        font-size: 17px;
+        line-height: 1.7;
+    }
+
+    .bm-btn {
+        display: inline-block;
+        background: #e83e62;
+        color: white !important;
+        text-decoration: none !important;
+        padding: 13px 25px;
+        border-radius: 8px;
+        font-weight: bold;
+        margin-top: 18px;
+        transition: .25s;
+    }
+
+    .bm-btn:hover {
+        background: #c9274b;
+        transform: translateY(-3px);
+    }
+
+    /* SECTIONS */
+    .bm-section {
+        padding-top: 55px;
+    }
+
+    .bm-section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        gap: 12px;
+    }
+
+    .bm-section-heading h2 {
+        color: white;
+        font-size: 27px;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .bm-section-heading p {
+        color: #96949f;
+        margin: 7px 0 0;
+        font-size: 14px;
+    }
+
+    /* MOVIE GRID */
+    .bm-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .bm-movie-card {
+        background: #1c1c23;
+        border-radius: 13px;
+        overflow: hidden;
+        transition: .3s;
+        border: 1px solid #303039;
+    }
+
+    .bm-movie-card:hover {
+        transform: translateY(-7px);
+        border-color: #e83e62;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+    }
+
+    .bm-movie-link {
+        text-decoration: none !important;
+        color: white !important;
+        display: block;
+        height: 100%;
+    }
+
+    .bm-movie-image {
+        width: 100%;
+        height: 300px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .bm-movie-placeholder {
+        background: #292932;
+        color: #ccc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 14px;
+    }
+
+    .bm-movie-info {
+        padding: 18px;
+        background: #1c1c23;
+        display: block;
+        min-height: 210px;
+    }
+
+    .bm-movie-info h3 {
+        font-size: 19px;
+        font-weight: 700;
+        margin: 0 0 9px;
+        color: #ffffff !important;
+        line-height: 1.4;
+    }
+
+    .bm-movie-info p {
+        font-size: 13px;
+        color: #d0ced6 !important;
+        line-height: 1.6;
+        margin: 0 0 10px;
+    }
+
+    .bm-rating {
+        color: #ffc45b !important;
+        font-weight: bold;
+        margin: 10px 0;
+        font-size: 14px;
+    }
+
+    .bm-cast {
+        color: #c5c2ce !important;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .bm-cast strong {
+        color: #ff6480 !important;
+    }
+
+    .bm-release-date {
+        color: #aaa8b2 !important;
+        font-size: 12px;
+        margin-top: 10px;
+    }
+
+    .bm-empty {
+        color: #aaa8b2;
+        background: #1c1c23;
+        padding: 25px;
+        border-radius: 10px;
+        text-align: center;
+        grid-column: 1 / -1;
+    }
+
+    /* CINEMA GRID */
+    .bm-cinema-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .bm-cinema-card {
+        background: #1c1c23;
+        border: 1px solid #303039;
+        border-radius: 12px;
+        padding: 23px;
+        transition: .25s;
+    }
+
+    .bm-cinema-card:hover {
+        border-color: #e83e62;
+        transform: translateY(-4px);
+    }
+
+    .bm-cinema-icon {
+        font-size: 28px;
+        margin-bottom: 13px;
+    }
+
+    .bm-cinema-card h3 {
+        font-size: 18px;
+        color: white;
+        font-weight: bold;
+    }
+
+    .bm-cinema-card p {
+        color: #aaa8b2;
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+
+    .bm-map-link {
+        color: #ff6480 !important;
+        text-decoration: none !important;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    .bm-map-link:hover {
+        color: white !important;
+    }
+
+    /* FOOTER */
+    .bm-footer {
+        margin-top: 65px;
+        border-top: 1px solid #303039;
+        padding: 25px 0 0;
+        text-align: center;
+        color: #888691;
+        font-size: 13px;
+    }
+
+    /* RESPONSIVE */
+    @media(max-width: 900px) {
+        .bm-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .bm-cinema-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media(max-width: 550px) {
+        .bm-hero {
+            min-height: 350px;
+            padding: 45px 7%;
+        }
+
+        .bm-grid {
+            gap: 13px;
+        }
+
+        .bm-movie-image {
+            height: 220px;
+        }
+
+        .bm-movie-info {
+            padding: 12px;
+        }
+
+        .bm-movie-info h3 {
+            font-size: 14px;
+        }
+
+        .bm-cinema-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .bm-section-heading h2 {
+            font-size: 22px;
+        }
+    }
+</style>
+
+<div class="bm-home">
+
+    <!-- HERO SECTION -->
+    <section class="bm-hero">
+        <div class="bm-hero-content">
+
+            <span class="bm-tag">Welcome to BookMySeat</span>
+
+            <h1>Your Next Movie Night Starts Here.</h1>
+
+            <p>
+                Discover exciting movies, explore cinemas,
+                choose your favourite seats and book your
+                next big-screen experience.
+            </p>
+
+            <a href="#now-showing" class="bm-btn">
+                Explore Movies →
+            </a>
+
+        </div>
+    </section>
+
+    <div class="bm-container">
+
+        {% if not user.is_authenticated %}
+        <div class="alert alert-info mt-4">
+            Please
+            <a href="{% url 'login' %}">Login</a>
+            or
+            <a href="{% url 'register' %}">Register</a>
+            to book your favourite movies.
+        </div>
+        {% endif %}
+
+
+        <!-- RECOMMENDED MOVIES -->
+        <section class="bm-section">
+
+            <div class="bm-section-heading">
+                <div>
+                    <h2>Recommended Movies</h2>
+                    <p>Explore movies worth watching</p>
+                </div>
+            </div>
+
+            <div class="bm-grid">
+
+                {% for movie in movies|slice:":4" %}
+
+                <div class="bm-movie-card">
+                    <a href="{% url 'theater_list' movie.id %}" class="bm-movie-link">
+
+                        {% if movie.image %}
+                            <img src="{{ movie.image.url }}"
+                                 class="bm-movie-image"
+                                 alt="{{ movie.name }}">
+                        {% else %}
+                            <div class="bm-movie-image bm-movie-placeholder">
+                                No Image Available
+                            </div>
+                        {% endif %}
+
+                        <div class="bm-movie-info">
+
+                            <h3>{{ movie.name }}</h3>
+
+                            <div class="bm-rating">
+                                ⭐ {{ movie.rating|default:"Not Rated" }}/10
+                            </div>
+
+                            <p>
+                                {{ movie.description|default:"Discover this movie and enjoy an exciting cinema experience. "|truncatewords:35 }}
+                            </p>
+
+                            <div class="bm-cast">
+                                <strong>Cast:</strong>
+                                {% for member in movie.cast_members.all %}
+                                    {{ member }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    Cast information not available
+                                {% endfor %}
+                            </div>
+
+                        </div>
+                    </a>
+                </div>
+
+                {% empty %}
+
+                <div class="bm-empty">
+                    No movies available right now.
+                </div>
+
+                {% endfor %}
+
+            </div>
+        </section>
+
+
+        <!-- NOW SHOWING -->
+        <section class="bm-section" id="now-showing">
+
+            <div class="bm-section-heading">
+                <div>
+                    <h2>Now Showing</h2>
+                    <p>Find movies with upcoming showtimes</p>
+                </div>
+            </div>
+
+            <div class="bm-grid">
+
+                {% for movie in now_showing|slice:":8" %}
+
+                <div class="bm-movie-card">
+                    <a href="{% url 'theater_list' movie.id %}" class="bm-movie-link">
+
+                        {% if movie.image %}
+                            <img src="{{ movie.image.url }}"
+                                 class="bm-movie-image"
+                                 alt="{{ movie.name }}">
+                        {% else %}
+                            <div class="bm-movie-image bm-movie-placeholder">
+                                No Image Available
+                            </div>
+                        {% endif %}
+
+                        <div class="bm-movie-info">
+
+                            <h3>{{ movie.name }}</h3>
+
+                            <div class="bm-rating">
+                                ⭐ {{ movie.rating|default:"Not Rated" }}/10
+                            </div>
+
+                            <p>
+                                {{ movie.description|default:"Book your tickets now and enjoy an exciting big-screen experience. "|truncatewords:35 }}
+                            </p>
+
+                            <div class="bm-cast">
+                                <strong>Cast:</strong>
+                                {% for member in movie.cast_members.all %}
+                                    {{ member }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    Cast information not available
+                                {% endfor %}
+                            </div>
+
+                        </div>
+
+                    </a>
+                </div>
+
+                {% empty %}
+
+                <div class="bm-empty">
+                    No upcoming showtimes are available.
+                </div>
+
+                {% endfor %}
+
+            </div>
+        </section>
+
+
+        <!-- COMING SOON -->
+        <section class="bm-section">
+
+            <div class="bm-section-heading">
+                <div>
+                    <h2>Coming Soon</h2>
+                    <p>Keep an eye on upcoming releases</p>
+                </div>
+            </div>
+
+            <div class="bm-grid">
+
+                {% for movie in coming_soon|slice:":8" %}
+
+                <div class="bm-movie-card">
+
+                    <a href="{% url 'theater_list' movie.id %}" class="bm-movie-link">
+
+                        {% if movie.image %}
+                            <img src="{{ movie.image.url }}"
+                                 class="bm-movie-image"
+                                 alt="{{ movie.name }}">
+                        {% else %}
+                            <div class="bm-movie-image bm-movie-placeholder">
+                                No Image Available
+                            </div>
+                        {% endif %}
+
+                        <div class="bm-movie-info">
+
+                            <h3>{{ movie.name }}</h3>
+
+                            <div class="bm-rating">
+                                ⭐ {{ movie.rating|default:"Not Rated" }}/10
+                            </div>
+
+                            <p>
+                                {{ movie.description|default:"Discover this upcoming movie and get ready for its release. "|truncatewords:35 }}
+                            </p>
+
+                            <div class="bm-release-date">
+                                <strong>Release date:</strong>
+                                {{ movie.release_date|date:"d M Y" }}
+                            </div>
+
+                            <div class="bm-cast">
+                                <strong>Cast:</strong>
+                                {% for member in movie.cast_members.all %}
+                                    {{ member }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    Cast information not available
+                                {% endfor %}
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                </div>
+
+                {% empty %}
+
+                <div class="bm-empty">
+                    No upcoming movie releases have been added yet.
+                </div>
+
+                {% endfor %}
+
+            </div>
+        </section>
+
+
+        <!-- POPULAR CINEMAS -->
+        <section class="bm-section">
+
+            <div class="bm-section-heading">
+                <div>
+                    <h2>Popular Cinemas</h2>
+                    <p>Explore cinemas hosting upcoming shows</p>
+                </div>
+            </div>
+
+            <div class="bm-cinema-grid">
+
+                {% for cinema in popular_cinemas %}
+
+                <div class="bm-cinema-card">
+
+                    <div class="bm-cinema-icon">🎬</div>
+
+                    <h3>{{ cinema.name }}</h3>
+
+                    <p>
+                        {{ cinema.city|default:"Location not specified" }}
+                    </p>
+
+                    <p>
+                        {{ cinema.show_count }} upcoming shows
+                    </p>
+
+                    <a class="bm-map-link"
+                       href="https://www.google.com/maps/search/?api=1&query={{ cinema.name|urlencode }}%20{{ cinema.city|urlencode }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Find on Map ↗
+                    </a>
+
+                </div>
+
+                {% empty %}
+
+                <div class="bm-empty">
+                    No cinema information is available yet.
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- FIND CINEMAS -->
+        <section class="bm-section">
+
+            <div class="bm-section-heading">
+                <div>
+                    <h2>Find Cinemas Near You</h2>
+                    <p>Explore cinema locations using Google Maps</p>
+                </div>
+            </div>
+
+            <div class="bm-cinema-grid">
+
+                {% for cinema in popular_cinemas %}
+
+                <div class="bm-cinema-card">
+
+                    <div class="bm-cinema-icon">📍</div>
+
+                    <h3>
+                        {{ cinema.city|default:"City not specified" }}
+                    </h3>
+
+                    <p>{{ cinema.name }}</p>
+
+                    <a class="bm-map-link"
+                       href="https://www.google.com/maps/search/?api=1&query={{ cinema.name|urlencode }}%20{{ cinema.city|urlencode }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Get Directions ↗
+                    </a>
+
+                </div>
+
+                {% empty %}
+
+                <div class="bm-empty">
+                    Cinema locations will appear here when available.
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="bm-footer">
+            <p>© 2026 BookMySeat. Your movie experience, simplified.</p>
+        </footer>
+
+    </div>
+</div>
+
+{% endblock %}

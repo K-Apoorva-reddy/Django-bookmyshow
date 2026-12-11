@@ -1,0 +1,82 @@
+{% extends "users/basic.html" %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+
+                {% if valid %}
+                    <div class="bg-success text-white text-center p-4">
+                        <h2 class="mb-2">✓ Valid Ticket</h2>
+                        <p class="mb-0">Your ticket is confirmed in BookMySeat.</p>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <h5 class="text-center mb-4">Ticket Details</h5>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <tr>
+                                    <th>Ticket Code</th>
+                                    <td>{{ ticket.ticket_code }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <td>{{ ticket.booking.id }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Movie</th>
+                                    <td>{{ ticket.booking.movie.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Theater</th>
+                                    <td>{{ ticket.booking.theater.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Showtime</th>
+                                    <td>{{ ticket.booking.theater.time|date:"d M Y, h:i A" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Seat Number</th>
+                                    <td>{{ ticket.booking.seat.seat_number }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td>
+                                        <span class="badge bg-success">BOOKED</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div class="text-center mt-3">
+                            <p class="text-success fw-bold mb-0">
+                                ✓ Ticket successfully verified
+                            </p>
+                            <small class="text-muted">
+                                Please show this verification page at the theater entrance.
+                            </small>
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="card-body text-center p-5">
+                        <h2 class="text-danger">✕ Invalid Ticket</h2>
+                        <p class="mb-0">
+                            This ticket could not be verified.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,211 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<style>
+  .theater-container {
+    padding: 30px 20px;
+    max-width: 900px;
+    margin: 0 auto;
+    color: #212529 !important;
+  }
+
+  .movie-title {
+    font-size: 28px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 30px;
+    color: #ffffff !important;
+  }
+
+  .theater-card {
+    background-color: #ffffff !important;
+    color: #212529 !important;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    border: 1px solid #dee2e6;
+  }
+
+  .theater-name {
+    font-size: 22px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: #172554 !important;
+  }
+
+  .info-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+    color: #343a40 !important;
+  }
+
+  .info-icons span {
+    color: #343a40 !important;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .info-icons i {
+    margin-right: 5px;
+  }
+
+  .show-time-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #dee2e6;
+  }
+
+  .show-time {
+    font-size: 17px;
+    font-weight: bold;
+    color: #198754 !important;
+  }
+
+  .show-time i {
+    color: #198754 !important;
+    margin-right: 6px;
+  }
+
+  .book-button {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+    padding: 10px 20px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    display: inline-block;
+    border: none;
+  }
+
+  .book-button:hover {
+    background-color: #0b5ed7 !important;
+    color: #ffffff !important;
+    text-decoration: none;
+  }
+
+  .non-cancellable {
+    color: #b45309 !important;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 15px;
+  }
+
+  .non-cancellable i {
+    color: #dc3545 !important;
+    margin-right: 5px;
+  }
+
+  .theater-container .alert {
+    color: #664d03 !important;
+  }
+
+  @media (max-width: 768px) {
+    .show-time-section {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .book-button {
+      width: 100%;
+      text-align: center;
+    }
+
+    .info-icons {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .movie-title {
+      font-size: 23px;
+    }
+  }
+</style>
+
+<div class="theater-container">
+
+  <div class="movie-title">
+    {{ movie.name }} - Available Theaters
+  </div>
+
+  {% if theaters %}
+
+    {% for theater in theaters %}
+
+      <div class="theater-card">
+
+        <div class="theater-name">
+          {{ theater.name }} Theater
+        </div>
+
+        <div class="info-icons">
+
+          <span>
+            <i class="fas fa-mobile-alt text-success"></i>
+            M-Ticket
+          </span>
+
+          <span>
+            <i class="fas fa-utensils text-warning"></i>
+            Food & Beverage
+          </span>
+
+          <span>
+            <i class="fas fa-parking text-primary"></i>
+            Parking Available
+          </span>
+
+          <span>
+            <i class="fas fa-wheelchair text-info"></i>
+            Wheelchair Access
+          </span>
+
+          <span>
+            <i class="fas fa-glasses text-danger"></i>
+            3D Show Available
+          </span>
+
+        </div>
+
+        <div class="show-time-section">
+
+          <div class="show-time">
+            <i class="fas fa-clock"></i>
+            Show Time: {{ theater.time }}
+          </div>
+
+          <a
+            href="{% url 'seat_selection' movie.id theater.id %}"
+            class="book-button">
+            Select Seats
+          </a>
+
+        </div>
+
+        <div class="non-cancellable">
+          <i class="fas fa-circle"></i>
+          Non-cancellable
+        </div>
+
+      </div>
+
+    {% endfor %}
+
+  {% else %}
+
+    <div class="alert alert-warning">
+      Sorry, no theaters are available for this movie at the moment.
+    </div>
+
+  {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,1038 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<div class="container mt-5 mb-5">
+
+    <div class="card shadow p-4 mx-auto payment-card" style="max-width: 700px;">
+
+        <h2 class="text-center mb-4">Secure Payment</h2>
+
+        <!-- RESERVATION COUNTDOWN -->
+        <div class="alert alert-warning text-center">
+            <strong>Complete your payment within:</strong>
+            <h3 id="countdown" class="mb-0">--:--</h3>
+        </div>
+
+        {% if payment_error %}
+
+        <div class="alert alert-danger" role="alert">
+            {{ payment_error }}
+        </div>
+
+        <div class="text-center">
+            <a href="{% url 'seat_selection' booking.movie.id booking.theater.id %}"
+               class="btn btn-secondary">
+                Back to Seats
+            </a>
+        </div>
+
+        {% else %}
+
+        <!-- MOVIE DETAILS -->
+        <div class="detail-section mb-3">
+            <h5><i class="fas fa-film"></i> Movie</h5>
+            <p>{{ booking.movie.name }}</p>
+        </div>
+
+        <!-- THEATER DETAILS -->
+        <div class="detail-section mb-3">
+            <h5><i class="fas fa-building"></i> Theater</h5>
+            <p>{{ booking.theater.name }}</p>
+        </div>
+
+        <!-- SELECTED SEATS -->
+        <div class="detail-section mb-3">
+            <h5><i class="fas fa-chair"></i> Selected Seats</h5>
+
+            {% for item in bookings %}
+                <span class="badge bg-primary me-1 mb-1">
+                    {{ item.seat.seat_number }}
+                </span>
+            {% empty %}
+                <p>No seats found for this booking.</p>
+            {% endfor %}
+        </div>
+
+        <hr>
+
+        <!-- TICKET PRICE -->
+        <div class="d-flex justify-content-between mb-2">
+            <span>Ticket Price</span>
+            <strong>₹{{ ticket_price }}</strong>
+        </div>
+
+        <!-- NUMBER OF SEATS -->
+        <div class="d-flex justify-content-between mb-3">
+            <span>Number of Seats</span>
+            <strong>{{ bookings|length }}</strong>
+        </div>
+
+        <!-- TOTAL AMOUNT -->
+        <div class="total-section d-flex justify-content-between fs-4 mb-4">
+            <span>Total Amount</span>
+            <strong>₹{{ total_amount }}</strong>
+        </div>
+
+        <!-- AVAILABLE PAYMENT METHODS -->
+        <div class="payment-methods mb-4">
+
+            <h5 class="mb-3">
+                <i class="fas fa-credit-card"></i>
+                Available Payment Methods
+            </h5>
+
+            <div class="row g-2">
+
+                <div class="col-6 col-md-3">
+                    <div class="payment-method-item">
+                        <i class="fas fa-mobile-alt"></i>
+                        <span>UPI</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="payment-method-item">
+                        <i class="far fa-credit-card"></i>
+                        <span>Cards</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="payment-method-item">
+                        <i class="fas fa-university"></i>
+                        <span>Net Banking</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="payment-method-item">
+                        <i class="fas fa-wallet"></i>
+                        <span>Wallets</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <p class="small mt-3 mb-0">
+                <i class="fas fa-lock"></i>
+                Secure payments powered by Razorpay.
+            </p>
+
+        </div>
+
+        <!-- PAYMENT MESSAGE -->
+        <div id="payment-message" aria-live="polite"></div>
+
+        <!-- PAY BUTTON -->
+        <button type="button"
+                id="pay-button"
+                class="btn btn-primary btn-lg w-100">
+            <i class="fas fa-lock"></i>
+            Pay ₹{{ total_amount }}
+        </button>
+
+        <!-- KEEP RESERVATION BUTTON -->
+        <button type="button"
+                id="cancel-button"
+                class="btn btn-outline-secondary btn-lg w-100 mt-2">
+            Keep Reservation
+        </button>
+
+        <!-- LOADING MESSAGE -->
+        <div id="loading-message"
+             class="text-center mt-3"
+             style="display: none;">
+            Please wait...
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+{% if not payment_error %}
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+
+(function () {
+
+    "use strict";
+
+    // ==========================================
+    // STEP 1: RAZORPAY DETAILS
+    // ==========================================
+
+    const razorpayKey = "{{ razorpay_key_id|escapejs }}";
+
+    const razorpayOrderId = "{{ razorpay_order_id|escapejs }}";
+
+    const razorpayAmount = Number("{{ razorpay_amount|default:'0' }}");
+
+
+    // ==========================================
+    // STEP 2: DJANGO URLS
+    // ==========================================
+
+    const verifyUrl = "{% url 'verify_payment' %}";
+
+    const confirmationUrl =
+        "{% url 'booking_confirmation' booking.id %}";
+
+    const seatsUrl =
+        "{% url 'seat_selection' booking.movie.id booking.theater.id %}";
+
+
+    // ==========================================
+    // STEP 3: HTML ELEMENTS
+    // ==========================================
+
+    const payButton = document.getElementById("pay-button");
+
+    const cancelButton = document.getElementById("cancel-button");
+
+    const countdownElement = document.getElementById("countdown");
+
+    const messageBox = document.getElementById("payment-message");
+
+    const loadingMessage = document.getElementById("loading-message");
+
+
+    // ==========================================
+    // STEP 4: PAYMENT VARIABLES
+    // ==========================================
+
+    let checkoutOpen = false;
+
+    let requestInProgress = false;
+
+    let reservationExpired = false;
+
+    let countdownInterval = null;
+
+
+    // ==========================================
+    // STEP 5: DATABASE EXPIRY TIME
+    // ==========================================
+
+    const expiryValue =
+        "{{ booking.expires_at|date:'c'|default:'' }}";
+
+    const reservationExpiry = expiryValue
+        ? new Date(expiryValue).getTime()
+        : NaN;
+
+
+    // ==========================================
+    // STEP 6: DISPLAY MESSAGE
+    // ==========================================
+
+    function showMessage(message, type) {
+
+        messageBox.replaceChildren();
+
+        const alertBox = document.createElement("div");
+
+        alertBox.className = "alert alert-" + type;
+
+        alertBox.setAttribute("role", "alert");
+
+        alertBox.textContent = message;
+
+        messageBox.appendChild(alertBox);
+    }
+
+
+    // ==========================================
+    // STEP 7: COUNTDOWN FUNCTION
+    // ==========================================
+
+    function updateCountdown() {
+
+        if (!Number.isFinite(reservationExpiry)) {
+
+            countdownElement.textContent = "Unavailable";
+
+            payButton.disabled = true;
+
+            cancelButton.disabled = true;
+
+            showMessage(
+                "Reservation expiry time is unavailable. Please contact support.",
+                "danger"
+            );
+
+            clearInterval(countdownInterval);
+
+            return;
+        }
+
+        const remainingMilliseconds =
+            reservationExpiry - Date.now();
+
+        const remainingSeconds = Math.max(
+            0,
+            Math.ceil(remainingMilliseconds / 1000)
+        );
+
+        const minutes = Math.floor(remainingSeconds / 60);
+
+        const seconds = remainingSeconds % 60;
+
+        countdownElement.textContent =
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(seconds).padStart(2, "0");
+
+
+        if (remainingSeconds <= 0 && !reservationExpired) {
+
+            reservationExpired = true;
+
+            clearInterval(countdownInterval);
+
+            payButton.disabled = true;
+
+            cancelButton.disabled = true;
+
+            showMessage(
+                "Your reservation has expired. Please select your seats again.",
+                "danger"
+            );
+
+            setTimeout(function () {
+
+                window.location.assign(seatsUrl);
+
+            }, 2000);
+
+        }
+    }
+
+
+    // START COUNTDOWN
+
+    updateCountdown();
+
+    countdownInterval = setInterval(updateCountdown, 1000);
+
+
+    // ==========================================
+    // STEP 8: CSRF COOKIE
+    // ==========================================
+
+    function getCookie(name) {
+
+        const cookies = document.cookie
+            ? document.cookie.split(";")
+            : [];
+
+        for (const item of cookies) {
+
+            const cookie = item.trim();
+
+            if (cookie.startsWith(name + "=")) {
+
+                return decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+
+            }
+        }
+
+        return null;
+    }
+
+
+    // ==========================================
+    // STEP 9: LOADING CONTROL
+    // ==========================================
+
+    function setLoading(isLoading) {
+
+        requestInProgress = isLoading;
+
+        payButton.disabled =
+            isLoading || reservationExpired;
+
+        cancelButton.disabled =
+            isLoading || reservationExpired;
+
+        loadingMessage.style.display =
+            isLoading ? "block" : "none";
+    }
+
+
+    function enableRetry() {
+
+        checkoutOpen = false;
+
+        setLoading(false);
+
+        if (reservationExpired) {
+
+            payButton.disabled = true;
+
+            cancelButton.disabled = true;
+
+        }
+    }
+
+
+    // ==========================================
+    // STEP 10: PAYMENT REVIEW CONTROL
+    // ==========================================
+
+    function disablePaymentForReview() {
+
+        checkoutOpen = false;
+
+        requestInProgress = false;
+
+        payButton.disabled = true;
+
+        cancelButton.disabled = true;
+
+        loadingMessage.style.display = "none";
+    }
+
+
+    // ==========================================
+    // STEP 11: VALIDATE RAZORPAY DETAILS
+    // ==========================================
+
+    if (!razorpayKey ||
+        !razorpayKey.startsWith("rzp_test_")) {
+
+        showMessage(
+            "Valid Razorpay Test Mode Key ID is missing.",
+            "danger"
+        );
+
+        payButton.disabled = true;
+
+        return;
+    }
+
+
+    if (!razorpayOrderId) {
+
+        showMessage(
+            "Razorpay Order ID is missing. Refresh the page.",
+            "danger"
+        );
+
+        payButton.disabled = true;
+
+        return;
+    }
+
+
+    if (!Number.isFinite(razorpayAmount) ||
+        razorpayAmount <= 0) {
+
+        showMessage(
+            "Invalid payment amount.",
+            "danger"
+        );
+
+        payButton.disabled = true;
+
+        return;
+    }
+
+
+    // ==========================================
+    // STEP 12: VERIFY PAYMENT
+    // ==========================================
+
+    async function verifyPayment(response) {
+
+        const csrfToken = getCookie("csrftoken");
+
+        if (!csrfToken) {
+
+            showMessage(
+                "CSRF cookie is missing. Refresh the page.",
+                "danger"
+            );
+
+            enableRetry();
+
+            return;
+        }
+
+        setLoading(true);
+
+        const body = new URLSearchParams({
+
+            razorpay_payment_id:
+                response.razorpay_payment_id,
+
+            razorpay_order_id:
+                response.razorpay_order_id,
+
+            razorpay_signature:
+                response.razorpay_signature
+
+        });
+
+        try {
+
+            const result = await fetch(verifyUrl, {
+
+                method: "POST",
+
+                headers: {
+
+                    "X-CSRFToken": csrfToken,
+
+                    "X-Requested-With": "XMLHttpRequest",
+
+                    "Content-Type":
+                        "application/x-www-form-urlencoded; charset=UTF-8"
+
+                },
+
+                credentials: "same-origin",
+
+                body: body.toString()
+
+            });
+
+
+            let data;
+
+            try {
+
+                data = await result.json();
+
+            } catch {
+
+                throw new Error(
+                    "Django returned an invalid response."
+                );
+
+            }
+
+
+            console.log(
+                "Payment verification response:",
+                data
+            );
+
+
+            if (data.review_required) {
+
+                showMessage(
+                    data.message ||
+                    "Payment captured, but booking requires manual verification.",
+                    "warning"
+                );
+
+                disablePaymentForReview();
+
+                return;
+            }
+
+
+            if (!result.ok || data.success !== true) {
+
+                throw new Error(
+                    data.message ||
+                    "Payment verification failed."
+                );
+
+            }
+
+
+            showMessage(
+                data.message ||
+                "Payment successful! Your booking is confirmed.",
+                "success"
+            );
+
+
+            console.log(
+                "Confirmed Booking ID:",
+                data.booking_id
+            );
+
+
+            setLoading(false);
+
+            window.location.assign(confirmationUrl);
+
+
+        } catch (error) {
+
+            console.error(
+                "Payment verification error:",
+                error
+            );
+
+            showMessage(
+                error.message ||
+                "Unable to verify payment. Please check your booking status.",
+                "danger"
+            );
+
+            enableRetry();
+
+        }
+    }
+
+
+    // ==========================================
+    // STEP 13: OPEN RAZORPAY CHECKOUT
+    // ==========================================
+
+    function openRazorpay() {
+
+        if (checkoutOpen ||
+            requestInProgress ||
+            reservationExpired) {
+
+            return;
+        }
+
+
+        if (!Number.isFinite(reservationExpiry) ||
+            Date.now() >= reservationExpiry) {
+
+            updateCountdown();
+
+            return;
+        }
+
+
+        if (typeof window.Razorpay === "undefined") {
+
+            showMessage(
+                "Razorpay Checkout did not load. Check your internet connection.",
+                "danger"
+            );
+
+            enableRetry();
+
+            return;
+        }
+
+
+        checkoutOpen = true;
+
+        setLoading(true);
+
+
+        const options = {
+
+            key: razorpayKey,
+
+            amount: razorpayAmount,
+
+            currency: "INR",
+
+            name: "BookMySeat",
+
+            description: "Movie Ticket Booking",
+
+            order_id: razorpayOrderId,
+
+
+            // PAYMENT METHODS
+
+            config: {
+
+                display: {
+
+                    blocks: {
+
+                        supported_methods: {
+
+                            name: "Pay using",
+
+                            instruments: [
+
+                                { method: "upi" },
+
+                                { method: "card" },
+
+                                { method: "netbanking" },
+
+                                { method: "wallet" }
+
+                            ]
+
+                        }
+
+                    },
+
+                    sequence: [
+                        "block.supported_methods"
+                    ],
+
+                    preferences: {
+
+                        show_default_blocks: true
+
+                    }
+
+                }
+
+            },
+
+
+            // USER DETAILS
+
+            prefill: {
+
+                name:
+                    "{{ request.user.get_full_name|escapejs }}",
+
+                email:
+                    "{{ request.user.email|escapejs }}"
+
+            },
+
+
+            // CHECKOUT THEME
+
+            theme: {
+
+                color: "#0d6efd"
+
+            },
+
+
+            // SUCCESS HANDLER
+
+            handler: function (response) {
+
+                checkoutOpen = false;
+
+                verifyPayment(response);
+
+            },
+
+
+            // CHECKOUT DISMISS HANDLER
+
+            modal: {
+
+                ondismiss: function () {
+
+                    checkoutOpen = false;
+
+                    showMessage(
+                        "Checkout closed. You can retry while your reservation remains valid.",
+                        "warning"
+                    );
+
+                    enableRetry();
+
+                }
+
+            }
+
+        };
+
+
+        try {
+
+            const checkout =
+                new window.Razorpay(options);
+
+
+            checkout.on(
+                "payment.failed",
+                function (response) {
+
+                    const error = response.error || {};
+
+                    console.error(
+                        "Razorpay payment failed:",
+                        error
+                    );
+
+                    showMessage(
+                        error.description ||
+                        "Payment failed. Please try another payment method.",
+                        "danger"
+                    );
+
+                    enableRetry();
+
+                }
+            );
+
+
+            checkout.open();
+
+
+        } catch (error) {
+
+            console.error(
+                "Razorpay Checkout error:",
+                error
+            );
+
+            showMessage(
+                "Unable to open Razorpay Checkout. Check the browser console.",
+                "danger"
+            );
+
+            enableRetry();
+
+        }
+
+    }
+
+
+    // ==========================================
+    // STEP 14: PAY BUTTON
+    // ==========================================
+
+    payButton.addEventListener(
+        "click",
+        openRazorpay
+    );
+
+
+    // ==========================================
+    // STEP 15: KEEP RESERVATION BUTTON
+    // ==========================================
+
+    cancelButton.addEventListener(
+        "click",
+        function () {
+
+            if (requestInProgress ||
+                checkoutOpen ||
+                reservationExpired) {
+
+                return;
+            }
+
+            showMessage(
+                "Your reservation is still active. You can continue with payment.",
+                "info"
+            );
+
+        }
+    );
+
+
+})();
+
+</script>
+
+{% endif %}
+
+
+<!-- ==========================================
+     PAYMENT PAGE STYLES
+========================================== -->
+
+<style>
+    /* PAYMENT PAGE - MAIN CARD */
+    .payment-card {
+        background: #e9e5ee !important;
+        color: #212529 !important;
+        border: none !important;
+        border-radius: 15px;
+    }
+
+    /* Force readable text inside the payment card */
+    .payment-card,
+    .payment-card p,
+    .payment-card span,
+    .payment-card strong,
+    .payment-card small,
+    .payment-card label,
+    .payment-card li {
+        color: #212529 !important;
+    }
+
+    /* Headings */
+    .payment-card h2,
+    .payment-card h3,
+    .payment-card h4,
+    .payment-card h5 {
+        color: #172554 !important;
+        font-weight: 700;
+    }
+
+    /* Movie and theater details */
+    .payment-card .detail-section {
+        background: rgba(255, 255, 255, 0.55);
+        padding: 13px 15px;
+        border-radius: 10px;
+        margin-bottom: 12px;
+    }
+
+    .payment-card .detail-section h5 {
+        color: #172554 !important;
+        margin-bottom: 8px;
+    }
+
+    .payment-card .detail-section h5 i {
+        color: #172554 !important;
+        margin-right: 7px;
+    }
+
+    .payment-card .detail-section p {
+        color: #212529 !important;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 0;
+    }
+
+    /* Countdown */
+    .payment-card .alert-warning {
+        background: #fff3cd !important;
+        border-color: #ffecb5 !important;
+        color: #664d03 !important;
+    }
+
+    .payment-card .alert-warning strong,
+    .payment-card .alert-warning h3 {
+        color: #664d03 !important;
+    }
+
+    /* Selected seats */
+    .payment-card .badge.bg-primary {
+        background: #0d6efd !important;
+        color: #ffffff !important;
+        padding: 9px 13px;
+        font-size: 14px;
+    }
+
+    /* Price details */
+    .payment-card .d-flex span,
+    .payment-card .d-flex strong {
+        color: #212529 !important;
+    }
+
+    /* Total amount */
+    .payment-card .total-section {
+        background: rgba(255, 255, 255, 0.75);
+        padding: 15px;
+        border-radius: 10px;
+    }
+
+    .payment-card .total-section span {
+        color: #172554 !important;
+        font-weight: 700;
+    }
+
+    .payment-card .total-section strong {
+        color: #14532d !important;
+        font-weight: 800;
+    }
+
+    /* Payment methods section */
+    .payment-card .payment-methods {
+        background: rgba(255, 255, 255, 0.75);
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .payment-card .payment-methods h5,
+    .payment-card .payment-methods p {
+        color: #172554 !important;
+    }
+
+    /* Individual payment method tiles */
+    .payment-card .payment-method-item {
+        background: #f1ecf1 !important;
+        border: 1px solid #faf3f9;
+        border-radius: 10px;
+        min-height: 90px;
+        padding: 15px 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+    }
+
+    .payment-card .payment-method-item,
+    .payment-card .payment-method-item span,
+    .payment-card .payment-method-item i {
+        color: #172554 !important;
+        font-weight: 700;
+    }
+
+    .payment-card .payment-method-item i {
+        font-size: 24px;
+    }
+
+    /* Pay button */
+    .payment-card #pay-button {
+        background: #0d6efd !important;
+        color: #ffffff !important;
+        border-color: #0d6efd !important;
+        font-weight: 700;
+        padding: 12px;
+    }
+
+    .payment-card #pay-button i {
+        color: #ffffff !important;
+    }
+
+    /* Keep Reservation button */
+    .payment-card #cancel-button {
+        color: #172554 !important;
+        border: 2px solid #172554 !important;
+        font-weight: 600;
+    }
+
+    /* Loading text */
+    .payment-card #loading-message {
+        color: #172554 !important;
+        font-weight: 600;
+    }
+
+    /* Payment messages */
+    .payment-card #payment-message .alert {
+        font-weight: 600;
+    }
+
+    .payment-card #payment-message .alert * {
+        color: inherit !important;
+    }
+
+    /* Separator */
+    .payment-card hr {
+        border-color: #ffffff !important;
+        opacity: 0.8;
+    }
+
+    /* Disabled buttons */
+    .payment-card button:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    /* Mobile view */
+    @media (max-width: 576px) {
+        .payment-card {
+            padding: 18px !important;
+        }
+
+        .payment-card .payment-method-item {
+            min-height: 80px;
+        }
+
+        .payment-card .total-section {
+            font-size: 18px !important;
+        }
+    }
+</style>
+{% endblock %}

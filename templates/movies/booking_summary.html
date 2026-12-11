@@ -1,0 +1,294 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<style>
+    .booking-summary-page {
+        max-width: 850px;
+        margin: 40px auto;
+        color: #212529 !important;
+    }
+
+    .booking-summary-card {
+        background: #ffffff !important;
+        color: #212529 !important;
+        border: none;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .booking-summary-card h2 {
+        color: #172554 !important;
+        font-weight: 800;
+    }
+
+    .booking-summary-card h4 {
+        color: #0d6efd !important;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .booking-summary-card h5 {
+        color: #172554 !important;
+        font-weight: 700;
+    }
+
+    .booking-summary-card p,
+    .booking-summary-card strong {
+        color: #212529 !important;
+        font-size: 16px;
+    }
+
+    .booking-summary-card .booking-detail {
+        background: #f1f5f9;
+        border-radius: 9px;
+        padding: 12px 15px;
+        margin-bottom: 12px;
+    }
+
+    .booking-summary-card .booking-detail strong {
+        color: #172554 !important;
+    }
+
+    .booking-summary-card .badge {
+        background: #198754 !important;
+        color: #ffffff !important;
+        padding: 10px 15px;
+        font-size: 15px;
+        margin-bottom: 8px;
+    }
+
+    .booking-summary-card .alert-warning {
+        background: #fff3cd !important;
+        border: 1px solid #ffecb5;
+        border-radius: 10px;
+        color: #664d03 !important;
+    }
+
+    .booking-summary-card .alert-warning strong {
+        color: #664d03 !important;
+    }
+
+    .booking-summary-card #countdown {
+        color: #b45309 !important;
+        font-weight: 800;
+    }
+
+    .booking-summary-card #pay-button {
+        background: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        padding: 12px 35px;
+        border-radius: 8px;
+    }
+
+    .booking-summary-card #pay-button:hover {
+        background: #146c43 !important;
+        color: #ffffff !important;
+    }
+
+    .booking-summary-card #pay-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .booking-summary-card hr {
+        border-color: #adb5bd;
+        opacity: 0.7;
+    }
+
+    @media (max-width: 576px) {
+        .booking-summary-card {
+            padding: 18px !important;
+        }
+
+        .booking-summary-page {
+            margin-top: 20px;
+        }
+
+        .booking-summary-card #pay-button {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="container booking-summary-page">
+
+    <div class="booking-summary-card">
+
+        <h2 class="text-center mb-4">
+            Booking Summary
+        </h2>
+
+        <!-- MOVIE DETAILS -->
+        <h4>
+            <i class="fas fa-film"></i>
+            {{ theater.movie.name }}
+        </h4>
+
+        <div class="booking-detail">
+            <p class="mb-0">
+                <strong>
+                    <i class="fas fa-building"></i>
+                    Theater:
+                </strong>
+                {{ theater.name }}
+            </p>
+        </div>
+
+        <div class="booking-detail">
+            <p class="mb-0">
+                <strong>
+                    <i class="fas fa-clock"></i>
+                    Show Time:
+                </strong>
+                {{ theater.time }}
+            </p>
+        </div>
+
+        <hr>
+
+        <!-- SELECTED SEATS -->
+        <h5 class="mb-3">
+            <i class="fas fa-chair"></i>
+            Selected Seats
+        </h5>
+
+        <div class="mb-4">
+
+            {% for booking in bookings %}
+
+                <span class="badge me-2">
+                    {{ booking.seat.seat_number }}
+                </span>
+
+            {% empty %}
+
+                <p>No seats found for this booking.</p>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- TWO-MINUTE COUNTDOWN -->
+        <div class="alert alert-warning text-center">
+
+            <strong>Time Remaining</strong>
+
+            <div id="countdown" class="fs-2 fw-bold mt-2">
+                02:00
+            </div>
+
+            <small>Complete your payment before the reservation expires.</small>
+
+        </div>
+
+        <!-- PROCEED TO PAYMENT -->
+        {% if bookings %}
+
+            <div class="text-center mt-4">
+
+                <form method="POST"
+                      action="{% url 'payment' bookings.first.id %}">
+
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        id="pay-button"
+                        class="btn btn-success btn-lg">
+
+                        <i class="fas fa-lock"></i>
+                        Proceed to Payment
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+(function () {
+
+    "use strict";
+
+    const expiryValue = "{{ expires_at|date:'c'|default:'' }}";
+
+    const expiryTime = expiryValue
+        ? new Date(expiryValue).getTime()
+        : NaN;
+
+    const countdown = document.getElementById("countdown");
+
+    const payButton = document.getElementById("pay-button");
+
+    let timerInterval = null;
+    let expiryRedirectStarted = false;
+
+    function updateCountdown() {
+
+        if (!Number.isFinite(expiryTime)) {
+
+            countdown.textContent = "Timer unavailable";
+
+            if (payButton) {
+                payButton.disabled = true;
+            }
+
+            clearInterval(timerInterval);
+            return;
+        }
+
+        const remaining = expiryTime - Date.now();
+
+        if (remaining <= 0) {
+
+            countdown.textContent = "00:00";
+
+            if (payButton) {
+                payButton.disabled = true;
+            }
+
+            clearInterval(timerInterval);
+
+            if (!expiryRedirectStarted) {
+
+                expiryRedirectStarted = true;
+
+                alert("Your seat reservation has expired.");
+
+                window.location.href =
+                    "{% url 'seat_selection' theater.movie.id theater.id %}";
+            }
+
+            return;
+        }
+
+        const minutes = Math.floor(remaining / 60000);
+
+        const seconds = Math.floor(
+            (remaining % 60000) / 1000
+        );
+
+        countdown.textContent =
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0");
+    }
+
+    updateCountdown();
+
+    timerInterval = setInterval(updateCountdown, 1000);
+
+})();
+</script>
+
+{% endblock %}

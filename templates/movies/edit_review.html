@@ -1,0 +1,77 @@
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <h2>Edit Your Review</h2>
+
+    {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="rating">Rating</label>
+
+            <select name="rating" id="rating" class="form-control" required>
+
+                <option value="">Select Rating</option>
+
+                <option value="1" {% if review.rating == 1 %}selected{% endif %}>
+                    1 - ⭐
+                </option>
+
+                <option value="2" {% if review.rating == 2 %}selected{% endif %}>
+                    2 - ⭐⭐
+                </option>
+
+                <option value="3" {% if review.rating == 3 %}selected{% endif %}>
+                    3 - ⭐⭐⭐
+                </option>
+
+                <option value="4" {% if review.rating == 4 %}selected{% endif %}>
+                    4 - ⭐⭐⭐⭐
+                </option>
+
+                <option value="5" {% if review.rating == 5 %}selected{% endif %}>
+                    5 - ⭐⭐⭐⭐⭐
+                </option>
+
+            </select>
+        </div>
+
+        <div class="form-group mt-3">
+
+            <label for="comment">Your Review</label>
+
+            <textarea
+                name="comment"
+                id="comment"
+                class="form-control"
+                rows="5"
+                required
+            >{{ review.comment }}</textarea>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3">
+            Update Review
+        </button>
+
+        <a
+            href="{% url 'movie_detail' review.movie.id %}"
+            class="btn btn-secondary mt-3"
+        >
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

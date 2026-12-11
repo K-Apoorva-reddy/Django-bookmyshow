@@ -1,0 +1,724 @@
+﻿
+{% extends "users/basic.html" %}
+
+{% block title %}Admin Dashboard - BookMySeat{% endblock %}
+
+{% block content %}
+
+<!-- DATE FILTERS -->
+<div class="container mt-4">
+    <form method="GET" class="mb-4">
+        <div class="row align-items-end">
+
+            <div class="col-md-2 mb-2">
+                <label>Start Date:</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+            </div>
+
+            <div class="col-md-2 mb-2">
+                <label>End Date:</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+            </div>
+
+            <div class="col-md-2 mb-2">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+            </div>
+
+            <div class="col-md-2 mb-2">
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary w-100">
+                    Clear Filters
+                </a>
+            </div>
+
+            <div class="col-md-2 mb-2">
+                <a href="{% url 'export_bookings_csv' %}?start_date={{ start_date }}&end_date={{ end_date }}"
+                    class="btn btn-success w-100">
+                    Export CSV
+                </a>
+            </div>
+
+            <!-- NEW REFUND EXPORT BUTTON -->
+            <div class="col-md-2 mb-2">
+                <a href="{% url 'export_refunds_csv' %}?start_date={{ start_date }}&end_date={{ end_date }}"
+                    class="btn btn-warning w-100">
+                    Export Refunds
+                </a>
+            </div>
+
+        </div>
+    </form>
+
+    {% if date_error %}
+    <p class="text-danger">{{ date_error }}</p>
+    {% endif %}
+</div>
+
+<div class="container mt-4 mb-5">
+
+    <h2 class="text-center mb-4">BookMySeat Admin Dashboard</h2>
+
+    <!-- BOOKING OVERVIEW -->
+    <h3 class="mb-3">Booking Overview</h3>
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Total Bookings</h5>
+                <h3>{{ total_bookings|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Total Revenue</h5>
+                <h3>₹{{ total_revenue|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Cancelled Bookings</h5>
+                <h3>{{ cancelled_bookings|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Seat Occupancy</h5>
+                <h3>{{ occupancy|default:0 }}%</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- REFUND SUMMARY -->
+    <h3 class="mt-5 mb-3">Refund Overview</h3>
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Total Refunded Amount</h5>
+                <h3>₹{{ total_refunded_amount|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Processed Refunds</h5>
+                <h3>{{ total_processed_refunds|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Pending Refunds</h5>
+                <h3>{{ total_pending_refunds|default:0 }}</h3>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow text-center text-dark p-3 h-100">
+                <h5>Failed Refunds</h5>
+                <h3>{{ total_failed_refunds|default:0 }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKING AND REVENUE ANALYTICS -->
+    <h3 class="mt-5 mb-4 text-center">Booking & Revenue Analytics</h3>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Monthly Booking Trends</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="bookingChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Monthly Revenue Trends</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Monthly User Growth</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="userGrowthChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DAILY, WEEKLY AND YEARLY REVENUE -->
+    <h3 class="text-center mt-5 mb-4">
+        Revenue Analytics - Daily, Weekly & Yearly
+    </h3>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Daily Revenue</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="dailyRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Weekly Revenue</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="weeklyRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mx-auto mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Yearly Revenue</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="yearlyRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PEAK BOOKING HOURS -->
+    <h3 class="text-center mt-5 mb-4">Peak Booking Hours Analytics</h3>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto mb-4">
+            <div class="card shadow p-3 admin-chart-card">
+                <h5 class="text-center">Bookings by Hour</h5>
+                <div class="admin-chart-wrapper">
+                    <canvas id="peakHoursChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPULAR MOVIES AND THEATERS -->
+    <h3 class="text-center mt-5 mb-4">Popular Movies & Theaters</h3>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3">
+                <h5 class="text-center mb-3">Top 5 Popular Movies</h5>
+
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Movie</th>
+                            <th>Total Bookings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movie in popular_movies %}
+                        <tr>
+                            <td>{{ movie.movie__name }}</td>
+                            <td>{{ movie.total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center">No booking data available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow p-3">
+                <h5 class="text-center mb-3">Top 5 Popular Theaters</h5>
+
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Theater</th>
+                            <th>Total Bookings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for theater in popular_theaters %}
+                        <tr>
+                            <td>{{ theater.theater__name }}</td>
+                            <td>{{ theater.total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center">No booking data available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PER-SCREENING SEAT OCCUPANCY -->
+    <style>
+        .occupancy-table {
+            --bs-table-color: #f1f5f9;
+            --bs-table-bg: #17191f;
+            --bs-table-striped-color: #f1f5f9;
+            --bs-table-striped-bg: #252a33;
+            --bs-table-border-color: #59616d;
+            color: #f1f5f9 !important;
+            border-color: #59616d;
+        }
+
+        .occupancy-table tbody td {
+            color: #f1f5f9 !important;
+            vertical-align: middle;
+        }
+
+        .occupancy-table tbody td strong {
+            color: #ffffff !important;
+        }
+
+        .occupancy-table thead th {
+            color: #ffffff !important;
+            background-color: #343a40 !important;
+        }
+
+        .occupancy-table .progress {
+            background-color: #e5e7eb;
+        }
+    </style>
+
+    <h3 class="mt-5 mb-3">Seat Occupancy by Screening</h3>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle occupancy-table">
+            <thead class="table-dark">
+                <tr>
+                    <th>Movie</th>
+                    <th>Theater</th>
+                    <th>Show Time</th>
+                    <th>Total Seats</th>
+                    <th>Booked</th>
+                    <th>Reserved</th>
+                    <th>Available</th>
+                    <th>Occupancy</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for show in theater_occupancy %}
+                <tr>
+                    <td>{{ show.movie.name }}</td>
+                    <td>{{ show.name }}</td>
+                    <td>{{ show.time|date:"d M Y, h:i A" }}</td>
+                    <td>{{ show.total_seats }}</td>
+                    <td><span class="badge bg-success">{{ show.booked_seats }}</span></td>
+                    <td><span class="badge bg-warning text-dark">{{ show.reserved_seats }}</span></td>
+                    <td><span class="badge bg-primary">{{ show.available_seats }}</span></td>
+                    <td>
+                        <strong>{{ show.occupancy_percentage }}%</strong>
+                        <div class="progress mt-1" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar"
+                                style="width: {{ show.occupancy_percentage }}%;"
+                                aria-valuenow="{{ show.occupancy_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center">No upcoming screenings found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- RECENT CANCELLATION REPORT -->
+    <h3 class="text-center mt-5 mb-4">Recent Cancellation Report</h3>
+
+    <div class="card shadow p-3 mb-4">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Movie</th>
+                        <th>Theater</th>
+                        <th>Seat</th>
+                        <th>Reserved At</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for booking in recent_cancellations %}
+                    <tr>
+                        <td>{{ booking.user.username }}</td>
+                        <td>{{ booking.movie.name }}</td>
+                        <td>{{ booking.theater.name }}</td>
+                        <td>{{ booking.seat.seat_number }}</td>
+                        <td>{{ booking.reserved_at|date:"d M Y, h:i A" }}</td>
+                        <td>{{ booking.status|title }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No cancelled bookings available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- CHART.JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- COMPACT CHART DIMENSIONS -->
+<style>
+.admin-chart-card {
+    height: 300px !important;
+    min-height: 300px !important;
+    width: 100%;
+    padding: 15px !important;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.admin-chart-card h5 {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.admin-chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 220px !important;
+    min-height: 220px !important;
+}
+
+.admin-chart-wrapper canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+@media (max-width: 767px) {
+    .admin-chart-card {
+        height: 260px !important;
+        min-height: 260px !important;
+        padding: 12px !important;
+    }
+
+    .admin-chart-wrapper {
+        width: 100%;
+        height: 190px !important;
+        min-height: 190px !important;
+    }
+
+    .admin-chart-wrapper canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js failed to load.");
+        return;
+    }
+
+    // MONTHLY BOOKING DATA
+    const bookingData = [
+        {% for item in monthly_bookings %}
+        {
+            month: "{{ item.month|date:'M Y' }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // MONTHLY REVENUE DATA
+    const revenueData = [
+        {% for item in monthly_revenue %}
+        {
+            month: "{{ item.month|date:'M Y' }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // MONTHLY USER GROWTH DATA
+    const userGrowthData = [
+        {% for item in user_growth %}
+        {
+            month: "{{ item.month|date:'M Y' }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // DAILY REVENUE DATA
+    const dailyRevenueData = [
+        {% for item in daily_revenue %}
+        {
+            label: "{{ item.day|date:'d M Y' }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // WEEKLY REVENUE DATA
+    const weeklyRevenueData = [
+        {% for item in weekly_revenue %}
+        {
+            label: "{{ item.week|date:'d M Y' }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // YEARLY REVENUE DATA
+    const yearlyRevenueData = [
+        {% for item in yearly_revenue %}
+        {
+            label: "{{ item.year }}",
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // PEAK BOOKING HOURS DATA
+    const peakHoursData = [
+        {% for item in peak_hours %}
+        {
+            hour: {{ item.hour|default:0 }},
+            total: {{ item.total|default:0 }}
+        },
+        {% endfor %}
+    ];
+
+    // COMMON CHART OPTIONS
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        plugins: {
+            legend: {
+                display: true,
+                labels: {
+                    color: "#f1f5f9",
+                    boxWidth: 10,
+                    padding: 5,
+                    font: {
+                        size: 9
+                    }
+                }
+            }
+        },
+
+        layout: {
+            padding: 0
+        },
+
+        scales: {
+            x: {
+                ticks: {
+                    color: "#f1f5f9",
+                    font: {
+                        size: 8
+                    },
+                    maxRotation: 0
+                },
+                grid: {
+                    color: "rgba(255,255,255,0.10)"
+                }
+            },
+
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    color: "#f1f5f9",
+                    font: {
+                        size: 8
+                    }
+                },
+                grid: {
+                    color: "rgba(255,255,255,0.10)"
+                }
+            }
+        }
+    };
+
+    // CREATE CHART SAFELY
+    function createChart(canvasId, config) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas) {
+            console.error("Chart canvas not found:", canvasId);
+            return;
+        }
+
+        new Chart(canvas, config);
+    }
+
+    // 1. MONTHLY BOOKING CHART
+    createChart("bookingChart", {
+        type: "bar",
+        data: {
+            labels: bookingData.map(item => item.month),
+            datasets: [{
+                label: "Total Bookings",
+                data: bookingData.map(item => item.total),
+                backgroundColor: "rgba(54, 162, 235, 0.65)",
+                borderColor: "rgb(54, 162, 235)",
+                borderWidth: 1
+            }]
+        },
+        options: {
+            ...commonOptions,
+            scales: {
+                ...commonOptions.scales,
+                y: {
+                    ...commonOptions.scales.y,
+                    ticks: {
+                        color: "#f1f5f9",
+                        precision: 0,
+                        font: { size: 8 }
+                    }
+                }
+            }
+        }
+    });
+
+    // 2. MONTHLY REVENUE CHART
+    createChart("revenueChart", {
+        type: "line",
+        data: {
+            labels: revenueData.map(item => item.month),
+            datasets: [{
+                label: "Revenue (₹)",
+                data: revenueData.map(item => item.total),
+                borderColor: "rgb(75, 192, 192)",
+                backgroundColor: "rgba(75, 192, 192, 0.2)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: commonOptions
+    });
+
+    // 3. MONTHLY USER GROWTH CHART
+    createChart("userGrowthChart", {
+        type: "line",
+        data: {
+            labels: userGrowthData.map(item => item.month),
+            datasets: [{
+                label: "New Users",
+                data: userGrowthData.map(item => item.total),
+                borderColor: "rgb(153, 102, 255)",
+                backgroundColor: "rgba(153, 102, 255, 0.2)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: commonOptions
+    });
+
+    // 4. DAILY REVENUE CHART
+    createChart("dailyRevenueChart", {
+        type: "line",
+        data: {
+            labels: dailyRevenueData.map(item => item.label),
+            datasets: [{
+                label: "Daily Revenue (₹)",
+                data: dailyRevenueData.map(item => item.total),
+                borderColor: "rgb(255, 99, 132)",
+                backgroundColor: "rgba(255, 99, 132, 0.2)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: commonOptions
+    });
+
+    // 5. WEEKLY REVENUE CHART
+    createChart("weeklyRevenueChart", {
+        type: "bar",
+        data: {
+            labels: weeklyRevenueData.map(item => item.label),
+            datasets: [{
+                label: "Weekly Revenue (₹)",
+                data: weeklyRevenueData.map(item => item.total),
+                backgroundColor: "rgba(54, 162, 235, 0.65)",
+                borderColor: "rgb(54, 162, 235)",
+                borderWidth: 1
+            }]
+        },
+        options: commonOptions
+    });
+
+    // 6. YEARLY REVENUE CHART
+    createChart("yearlyRevenueChart", {
+        type: "bar",
+        data: {
+            labels: yearlyRevenueData.map(item => item.label),
+            datasets: [{
+                label: "Yearly Revenue (₹)",
+                data: yearlyRevenueData.map(item => item.total),
+                backgroundColor: "rgba(75, 192, 192, 0.65)",
+                borderColor: "rgb(75, 192, 192)",
+                borderWidth: 1
+            }]
+        },
+        options: commonOptions
+    });
+
+    // 7. PEAK BOOKING HOURS CHART
+    createChart("peakHoursChart", {
+        type: "bar",
+        data: {
+            labels: peakHoursData.map(item => {
+                const hour = Number(item.hour);
+                return (hour % 12 || 12) + (hour < 12 ? " AM" : " PM");
+            }),
+            datasets: [{
+                label: "Total Bookings",
+                data: peakHoursData.map(item => item.total),
+                backgroundColor: "rgba(255, 159, 64, 0.65)",
+                borderColor: "rgb(255, 159, 64)",
+                borderWidth: 1
+            }]
+        },
+        options: {
+            ...commonOptions,
+            scales: {
+                ...commonOptions.scales,
+                y: {
+                    ...commonOptions.scales.y,
+                    ticks: {
+                        color: "#f1f5f9",
+                        precision: 0,
+                        font: { size: 8 }
+                    }
+                }
+            }
+        }
+    });
+
+    console.log("BookMySeat dashboard charts initialized.");
+
+});
+</script>
+
+{% endblock %}

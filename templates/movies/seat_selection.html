@@ -1,0 +1,237 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<style>
+    .seat-selection-page {
+        color: #212529 !important;
+    }
+
+    .seat-selection-page h2,
+    .seat-selection-page h4,
+    .seat-selection-page p,
+    .seat-selection-page strong,
+    .seat-selection-page small {
+        color: #212529;
+    }
+
+    .seat-selection-page .seat-card {
+        background: #ffffff !important;
+        color: #212529 !important;
+        border: 1px solid #dee2e6;
+        border-radius: 14px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+    }
+
+    .seat-selection-page .seat-box {
+        min-height: 85px;
+        border-radius: 10px;
+        padding: 15px 8px;
+        text-align: center;
+    }
+
+    .seat-selection-page .available-seat {
+        background: #e8f7ed !important;
+        border: 2px solid #28a745 !important;
+        color: #155724 !important;
+        cursor: pointer;
+        display: block;
+        transition: 0.2s;
+    }
+
+    .seat-selection-page .available-seat:hover {
+        background: #c9efd5 !important;
+        transform: translateY(-2px);
+    }
+
+    .seat-selection-page .available-seat strong,
+    .seat-selection-page .available-seat small {
+        color: #155724 !important;
+    }
+
+    .seat-selection-page .booked-seat {
+        background: #dc3545 !important;
+        border: 2px solid #bd2130 !important;
+        color: #ffffff !important;
+    }
+
+    .seat-selection-page .booked-seat strong,
+    .seat-selection-page .booked-seat small {
+        color: #ffffff !important;
+    }
+
+    .seat-selection-page .reserved-seat {
+        background: #fff3cd !important;
+        border: 2px solid #ffc107 !important;
+        color: #664d03 !important;
+    }
+
+    .seat-selection-page .reserved-seat strong,
+    .seat-selection-page .reserved-seat small {
+        color: #664d03 !important;
+    }
+
+    .seat-selection-page .seat-screen {
+        background: #e9ecef;
+        color: #343a40 !important;
+        text-align: center;
+        padding: 10px;
+        margin: 20px auto 35px;
+        max-width: 80%;
+        border-radius: 50% 50% 8px 8px;
+        border-bottom: 5px solid #6c757d;
+        font-weight: bold;
+    }
+
+    .seat-selection-page .seat-legend {
+        color: #212529 !important;
+    }
+
+    .seat-selection-page input[type="checkbox"] {
+        accent-color: #198754;
+        width: 17px;
+        height: 17px;
+        cursor: pointer;
+    }
+
+    .seat-selection-page .seat-help {
+        color: #495057 !important;
+    }
+
+    @media (max-width: 576px) {
+        .seat-selection-page .seat-card {
+            padding: 15px;
+        }
+
+        .seat-selection-page .seat-screen {
+            max-width: 95%;
+        }
+    }
+</style>
+
+<div class="container mt-4 mb-5 seat-selection-page">
+
+    <h2 class="text-center mb-4">
+        Select Seats
+    </h2>
+
+    <div class="seat-card">
+
+        <h4 class="mb-3">
+            {{ theater.name }} - {{ theater.movie.name }}
+        </h4>
+
+        <p>
+            <strong>Show Time:</strong> {{ theater.time }}
+        </p>
+
+        <!-- SEAT STATUS LEGEND -->
+        <div class="mb-4 seat-legend">
+            <span class="badge bg-success me-2">Available</span>
+            <span class="badge bg-warning text-dark me-2">Reserved</span>
+            <span class="badge bg-danger">Booked</span>
+        </div>
+
+        {% if error %}
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <!-- RESERVE SEATS FORM -->
+        <form
+            method="POST"
+            action="{% url 'reserve_seats' theater.movie.id theater.id %}">
+
+            {% csrf_token %}
+
+            <div class="seat-screen">
+                SCREEN THIS WAY
+            </div>
+
+            <div class="row mt-3">
+
+                {% for seat in seats %}
+
+                    <div class="col-md-3 col-6 mb-3">
+
+                        {% if seat.status == "booked" %}
+
+                            <div class="seat-box booked-seat">
+                                <strong>{{ seat.seat_number }}</strong>
+                                <br>
+                                <small>Booked</small>
+                            </div>
+
+                        {% elif seat.status == "reserved" %}
+
+                            <div class="seat-box reserved-seat">
+                                <strong>{{ seat.seat_number }}</strong>
+                                <br>
+                                <small>Reserved</small>
+                            </div>
+
+                        {% else %}
+
+                            <label
+                                for="seat{{ seat.id }}"
+                                class="seat-box available-seat">
+
+                                <input
+                                    type="checkbox"
+                                    id="seat{{ seat.id }}"
+                                    name="seats"
+                                    value="{{ seat.id }}">
+
+                                <strong>{{ seat.seat_number }}</strong>
+                                <br>
+                                <small>Available</small>
+
+                            </label>
+
+                        {% endif %}
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="col-12">
+                        <div class="alert alert-warning">
+                            No seats available for this show.
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- SELECTED SEATS -->
+            {% if seats %}
+
+                <div class="text-center mt-4">
+
+                    <p class="seat-help">
+                        Select one or more available seats.
+                    </p>
+
+                    <button
+                        type="submit"
+                        class="btn btn-success btn-lg px-5">
+
+                        Reserve Selected Seats
+
+                    </button>
+
+                </div>
+
+            {% endif %}
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

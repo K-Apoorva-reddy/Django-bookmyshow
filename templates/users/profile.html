@@ -1,0 +1,331 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<div class="container py-5 profile-page">
+    <div class="row">
+
+        <!-- USER INFORMATION -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow profile-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-circle fa-6x text-primary mb-3"></i>
+
+                    <h3>{{ user.username }}</h3>
+                    <p class="text-muted">{{ user.email }}</p>
+
+                    <a href="{% url 'password_reset' %}"
+                       class="btn btn-outline-secondary">
+                        <i class="fas fa-key me-2"></i>Reset Password
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+
+            <!-- UPDATE PROFILE -->
+            <div class="card shadow mb-4 profile-card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-edit me-2"></i>
+                        Update Profile
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        {% for field in u_form %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}"
+                                       class="form-label">
+                                    {{ field.label }}
+                                </label>
+
+                                {{ field }}
+
+                                {% if field.errors %}
+                                    <div class="text-danger">
+                                        {{ field.errors }}
+                                    </div>
+                                {% endif %}
+
+                                {% if field.help_text %}
+                                    <small class="text-muted">
+                                        {{ field.help_text }}
+                                    </small>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save me-2"></i>
+                            Update Profile
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- BOOKING HISTORY -->
+            <div class="card shadow profile-card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-ticket-alt me-2"></i>
+                        Your Booking History
+                    </h4>
+                </div>
+
+                <div class="card-body">
+
+                    {% if bookings %}
+
+                        {% for booking in bookings %}
+
+                            <div class="booking-card mb-4">
+
+                                <div class="row g-3">
+
+                                    <!-- MOVIE POSTER -->
+                                    <div class="col-md-4">
+                                        {% if booking.movie.image %}
+                                            <img
+                                                src="{{ booking.movie.image.url }}"
+                                                alt="{{ booking.movie.name }}"
+                                                class="booking-poster"
+                                            >
+                                        {% else %}
+                                            <div class="poster-placeholder">
+                                                <i class="fas fa-film fa-3x"></i>
+                                                <p>No Poster Available</p>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- BOOKING DETAILS -->
+                                    <div class="col-md-8">
+                                        <h4 class="movie-name">
+                                            {{ booking.movie.name }}
+                                        </h4>
+
+                                        <hr>
+
+                                        <p>
+                                            <i class="fas fa-building text-primary me-2"></i>
+                                            <strong>Theater:</strong>
+                                            {{ booking.theater.name }}
+                                        </p>
+
+                                        <p>
+                                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                            <strong>City:</strong>
+                                            {{ booking.theater.city|default:"Not available" }}
+                                        </p>
+
+                                        <p>
+                                            <i class="far fa-calendar-alt text-primary me-2"></i>
+                                            <strong>Show Date:</strong>
+                                            {{ booking.theater.time|date:"F d, Y" }}
+                                        </p>
+
+                                        <p>
+                                            <i class="far fa-clock text-primary me-2"></i>
+                                            <strong>Show Time:</strong>
+                                            {{ booking.theater.time|date:"h:i A" }}
+                                        </p>
+
+                                        <p>
+                                            <i class="fas fa-chair text-primary me-2"></i>
+                                            <strong>Seat:</strong>
+                                            {{ booking.seat.seat_number }}
+                                        </p>
+
+                                        <p>
+                                            <i class="far fa-calendar-check text-primary me-2"></i>
+                                            <strong>Booking Date:</strong>
+                                            {{ booking.reserved_at|date:"F d, Y h:i A" }}
+                                        </p>
+
+                                        <p>
+                                            <i class="fas fa-hashtag text-primary me-2"></i>
+                                            <strong>Booking ID:</strong>
+                                            {{ booking.id }}
+                                        </p>
+
+                                        <!-- STATUS -->
+                                        <div class="mb-3">
+                                            <strong>Status:</strong>
+
+                                            {% if booking.status == "booked" %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check-circle me-1"></i>
+                                                    Booked
+                                                </span>
+
+                                            {% elif booking.status == "reserved" %}
+                                                <span class="badge bg-warning text-dark">
+                                                    <i class="fas fa-clock me-1"></i>
+                                                    Reserved
+                                                </span>
+
+                                            {% elif booking.status == "cancelled" %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-times-circle me-1"></i>
+                                                    Cancelled
+                                                </span>
+
+                                            {% else %}
+                                                <span class="badge bg-secondary">
+                                                    {{ booking.status|title }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- DOWNLOAD TICKET -->
+                                        {% if booking.status == "booked" %}
+                                            <a
+                                                href="{% url 'download_ticket' booking.id %}"
+                                                class="btn btn-primary btn-sm w-100"
+                                            >
+                                                <i class="fas fa-download me-2"></i>
+                                                Download Ticket (PDF)
+                                            </a>
+                                        {% endif %}
+
+                                    </div>
+                                </div>
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="text-center py-5">
+                            <i class="fas fa-ticket-alt fa-4x text-muted mb-3"></i>
+                            <h5>No Bookings Yet</h5>
+                            <p class="text-muted">
+                                Your movie bookings will appear here.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+>
+
+
+
+
+<style>
+    .profile-page {
+        color: #212529;
+    }
+
+    .profile-card {
+        border: none;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .profile-card .card-header {
+        padding: 16px 20px;
+    }
+
+    .booking-card {
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        padding: 18px;
+        transition: box-shadow 0.2s ease;
+    }
+
+    .booking-card:hover {
+        box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .booking-poster {
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+        border-radius: 10px;
+        display: block;
+    }
+
+    .poster-placeholder {
+        width: 100%;
+        height: 250px;
+        background: #e9ecef;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d;
+    }
+
+    .movie-name {
+        font-weight: 700;
+        color: #212529;
+    }
+
+    .booking-card p {
+        margin-bottom: 10px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .booking-card .badge {
+        font-size: 13px;
+        padding: 7px 12px;
+    }
+
+    @media (max-width: 767px) {
+        .booking-poster,
+        .poster-placeholder {
+            height: 300px;
+        }
+    }
+
+
+
+
+    /* FIX BOOKING DETAILS VISIBILITY */
+.booking-card {
+    background-color: #ffffff !important;
+    color: #212529 !important;
+}
+
+.booking-card p,
+.booking-card strong,
+.booking-card span,
+.booking-card label {
+    color: #212529;
+}
+
+.booking-card .movie-name {
+    color: #212529 !important;
+    font-weight: 700;
+}
+
+.booking-card hr {
+    border-color: #adb5bd;
+    opacity: 1;
+}
+
+.booking-card .text-primary {
+    color: #0d6efd !important;
+}
+</style>
+
+{% endblock %}

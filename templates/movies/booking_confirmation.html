@@ -1,0 +1,122 @@
+
+{% extends "users/basic.html" %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <div class="card shadow p-5">
+
+        <!-- Success Message -->
+        <div class="text-center mb-4">
+            <div class="display-4 text-success">✓</div>
+
+            <h1 class="text-success">
+                Booking Confirmed
+            </h1>
+
+            <p class="lead">
+                Your movie tickets have been booked successfully!
+            </p>
+        </div>
+
+        <hr>
+
+        <!-- Booking Details -->
+        <div class="mt-4">
+
+            <h4 class="mb-4">Booking Details</h4>
+
+            <p>
+                <strong>Movie:</strong>
+                {{ booking.movie.name }}
+            </p>
+
+            <p>
+                <strong>Theater:</strong>
+                {{ booking.theater.name }}
+            </p>
+
+            <p>
+                <strong>Show Time:</strong>
+                {{ booking.theater.time }}
+            </p>
+
+            <!-- Seats -->
+            <p><strong>Selected Seats:</strong></p>
+
+            <div class="mb-4">
+                {% for item in bookings %}
+                    <span class="badge bg-success fs-6 me-2 mb-2">
+                        {{ item.seat.seat_number }}
+                    </span>
+                {% empty %}
+                    <span class="text-muted">No seats found.</span>
+                {% endfor %}
+            </div>
+
+            <hr>
+
+            <!-- Payment Details -->
+            <p>
+                <strong>Ticket Price:</strong>
+                ₹{{ ticket_price }} per seat
+            </p>
+
+            <p>
+                <strong>Number of Seats:</strong>
+                {{ bookings|length }}
+            </p>
+
+            <p class="fs-5">
+                <strong>Total Amount:</strong>
+                ₹{{ total_amount }}
+            </p>
+
+            <p>
+                <strong>Payment / Booking Status:</strong>
+                <span class="badge bg-success">
+                    {{ booking.status|title }}
+                </span>
+            </p>
+
+        </div>
+
+        <hr>
+
+        <!-- Buttons -->
+        <div class="text-center mt-4">
+
+            {% if booking.status == "booked" %}
+                <form method="POST"
+                      action="{% url 'cancel_booking' booking.id %}"
+                      class="mb-3"
+                      onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-danger">
+                        Cancel Booking
+                    </button>
+
+                </form>
+            {% endif %}
+
+            <a href="{% url 'movie_list' %}"
+               class="btn btn-primary me-2">
+                Browse Movies
+            </a>
+
+            <a href="{% url 'profile' %}"
+               class="btn btn-outline-secondary">
+                My Bookings
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

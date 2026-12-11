@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}BookMySeat{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #f84464;
+            --dark: #101014;
+            --surface: #191920;
+            --muted: #a5a5b0;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101014;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            background: #17171e !important;
+            padding: 13px 0;
+            border-bottom: 1px solid #30303a;
+        }
+
+        .navbar-brand {
+            color: #fff !important;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand-highlight {
+            color: var(--primary);
+        }
+
+        .navbar-nav .nav-link {
+            color: #e5e5eb !important;
+            font-size: 15px;
+            font-weight: 600;
+            margin-left: 15px;
+            transition: 0.2s;
+        }
+
+        .navbar-nav .nav-link:hover {
+            color: var(--primary) !important;
+        }
+
+        .navbar-toggler {
+            border-color: #777;
+        }
+
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.9)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        .nav-logout {
+            color: #e5e5eb;
+            background: transparent;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 8px 0;
+            margin-left: 15px;
+            cursor: pointer;
+        }
+
+        .nav-logout:hover {
+            color: var(--primary);
+        }
+
+        /* PAGE CONTENT */
+        main {
+            min-height: 65vh;
+            padding-top: 20px;
+            padding-bottom: 35px;
+        }
+
+        /* FOOTER */
+        .footer {
+            background: #191920;
+            border-top: 1px solid #30303a;
+            color: #ddd;
+            padding: 45px 0 20px;
+            margin-top: 35px;
+        }
+
+        .footer h5 {
+            color: #fff;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        .footer p {
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .footer a {
+            color: var(--muted);
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .footer a:hover {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .footer-links {
+            list-style: none;
+            padding: 0;
+        }
+
+        .footer-links li {
+            margin-bottom: 10px;
+        }
+
+        .social-icons a {
+            display: inline-block;
+            font-size: 21px;
+            margin-right: 17px;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid #353540;
+            margin-top: 30px;
+            padding-top: 20px;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+        }
+
+        @media (max-width: 991px) {
+            .navbar-nav .nav-link,
+            .nav-logout {
+                margin-left: 0;
+                padding: 10px 0;
+            }
+
+            .navbar-nav {
+                padding-top: 12px;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-ticket-alt brand-highlight"></i>
+                Book<span class="brand-highlight">My</span>Seat
+            </a>
+
+            <button class="navbar-toggler"
+                    type="button"
+                    data-toggle="collapse"
+                    data-target="#navbarNav"
+                    aria-controls="navbarNav"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+
+                <ul class="navbar-nav ml-auto">
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="fas fa-home"></i> Home
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies/">
+                            <i class="fas fa-film"></i> Movies
+                        </a>
+                    </li>
+
+                    {% if user.is_authenticated %}
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'profile' %}">
+                                <i class="fas fa-user"></i> Profile
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <form method="POST" action="{% url 'logout' %}">
+                                {% csrf_token %}
+
+                                <button type="submit" class="nav-logout">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </form>
+                        </li>
+
+                    {% else %}
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'register' %}">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                        </li>
+
+                    {% endif %}
+
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <main>
+        <div class="container">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="container">
+
+            <div class="row">
+
+                <div class="col-md-4 mb-4">
+                    <h5>
+                        <i class="fas fa-ticket-alt brand-highlight"></i>
+                        BookMySeat
+                    </h5>
+
+                    <p>
+                        Your movie experience starts here.
+                        Discover movies, explore cinemas and book
+                        your favourite seats with ease.
+                    </p>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <h5>Quick Links</h5>
+
+                    <ul class="footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/movies/">Movies</a></li>
+
+                        {% if user.is_authenticated %}
+                            <li>
+                                <a href="{% url 'profile' %}">My Profile</a>
+                            </li>
+                        {% else %}
+                            <li>
+                                <a href="{% url 'login' %}">Login</a>
+                            </li>
+                            <li>
+                                <a href="{% url 'register' %}">Register</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <h5>Follow Us</h5>
+
+                    <p>Stay connected with BookMySeat.</p>
+
+                    <div class="social-icons">
+                        <a href="#" aria-label="Facebook">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+
+                        <a href="#" aria-label="Twitter">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+
+                        <a href="#" aria-label="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+                &copy; 2026 BookMySeat. All rights reserved.
+            </div>
+
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
