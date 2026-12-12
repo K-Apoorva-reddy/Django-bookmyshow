@@ -21,6 +21,8 @@ SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
 
 # SECURITY WARNING: keep the secret key used in production secret
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID")
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET")
 
 # SECURITY WARNING: don't run with debug turned on in production
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
