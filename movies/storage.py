@@ -14,13 +14,17 @@ from django.core.files.storage import Storage
 class CloudinaryMediaStorage(Storage):
 
     def __init__(self):
-        cloudinary_url_value = os.getenv("CLOUDINARY_URL")
+        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
+        api_key = os.getenv("CLOUDINARY_API_KEY")
+        api_secret = os.getenv("CLOUDINARY_API_SECRET")
 
-        if not cloudinary_url_value:
-            raise RuntimeError("CLOUDINARY_URL is not configured.")
+        if not all([cloud_name, api_key, api_secret]):
+            raise RuntimeError("Cloudinary environment variables are missing.")
 
         cloudinary.config(
-            cloudinary_url=cloudinary_url_value,
+            cloud_name=cloud_name,
+            api_key=api_key,
+            api_secret=api_secret,
             secure=True,
         )
 
