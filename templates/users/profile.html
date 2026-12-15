@@ -85,7 +85,6 @@
                         {% for booking in bookings %}
 
                             <div class="booking-card mb-4">
-
                                 <div class="row g-3">
 
                                     <!-- MOVIE POSTER -->
@@ -183,15 +182,33 @@
                                             {% endif %}
                                         </div>
 
-                                        <!-- DOWNLOAD TICKET -->
+                                        <!-- BOOKING ACTIONS -->
                                         {% if booking.status == "booked" %}
+
                                             <a
                                                 href="{% url 'download_ticket' booking.id %}"
-                                                class="btn btn-primary btn-sm w-100"
+                                                class="btn btn-primary btn-sm w-100 mb-2"
                                             >
                                                 <i class="fas fa-download me-2"></i>
                                                 Download Ticket (PDF)
                                             </a>
+
+                                            <form
+                                                method="POST"
+                                                action="{% url 'cancel_booking' booking.id %}"
+                                                class="cancel-booking-form"
+                                            >
+                                                {% csrf_token %}
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-outline-danger btn-sm w-100 cancel-booking-button"
+                                                >
+                                                    <i class="fas fa-times-circle me-2"></i>
+                                                    Cancel Booking
+                                                </button>
+                                            </form>
+
                                         {% endif %}
 
                                     </div>
@@ -219,15 +236,102 @@
     </div>
 </div>
 
+<!-- FONT AWESOME -->
 <link
     rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
 >
 
+<!-- CANCELLATION RESPONSE HANDLING -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
 
+    const cancellationForms = document.querySelectorAll(
+        ".cancel-booking-form"
+    );
 
+    cancellationForms.forEach(function (form) {
 
+        form.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            const confirmed = window.confirm(
+                "Are you sure you want to cancel this booking? " +
+                "The refund must be processed successfully before cancellation."
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const button = form.querySelector(
+                ".cancel-booking-button"
+            );
+
+            const originalButtonText = button.innerHTML;
+
+            button.disabled = true;
+
+            button.innerHTML =
+                '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+
+            try {
+
+                const csrfInput = form.querySelector(
+                    'input[name="csrfmiddlewaretoken"]'
+                );
+
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                    credentials: "same-origin",
+                    headers: {
+                        "X-CSRFToken": csrfInput.value,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+
+                    window.alert(
+                        result.message ||
+                        "Booking cancelled successfully. Refund processed."
+                    );
+
+                    window.location.reload();
+                    return;
+                }
+
+                window.alert(
+                    result.message ||
+                    "Cancellation could not be completed. Your booking remains unchanged."
+                );
+
+                button.disabled = false;
+                button.innerHTML = originalButtonText;
+
+            } catch (error) {
+
+                window.alert(
+                    "Unable to process cancellation. Please refresh the page and try again."
+                );
+
+                button.disabled = false;
+                button.innerHTML = originalButtonText;
+            }
+        });
+
+    });
+
+});
+</script>
+
+<!-- PAGE STYLING -->
 <style>
+
     .profile-page {
         color: #212529;
     }
@@ -297,35 +401,33 @@
         }
     }
 
-
-
-
     /* FIX BOOKING DETAILS VISIBILITY */
-.booking-card {
-    background-color: #ffffff !important;
-    color: #212529 !important;
-}
+    .booking-card {
+        background-color: #ffffff !important;
+        color: #212529 !important;
+    }
 
-.booking-card p,
-.booking-card strong,
-.booking-card span,
-.booking-card label {
-    color: #212529;
-}
+    .booking-card p,
+    .booking-card strong,
+    .booking-card span,
+    .booking-card label {
+        color: #212529;
+    }
 
-.booking-card .movie-name {
-    color: #212529 !important;
-    font-weight: 700;
-}
+    .booking-card .movie-name {
+        color: #212529 !important;
+        font-weight: 700;
+    }
 
-.booking-card hr {
-    border-color: #adb5bd;
-    opacity: 1;
-}
+    .booking-card hr {
+        border-color: #adb5bd;
+        opacity: 1;
+    }
 
-.booking-card .text-primary {
-    color: #0d6efd !important;
-}
+    .booking-card .text-primary {
+        color: #0d6efd !important;
+    }
+
 </style>
 
 {% endblock %}
