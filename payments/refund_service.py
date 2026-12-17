@@ -4,11 +4,9 @@ from decimal import Decimal, InvalidOperation
 import razorpay
 from requests import post
 from requests.exceptions import RequestException
-
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-
 from .models import Payment, Refund
 from movies.services.ticket_service import send_refund_status_email
 
@@ -22,6 +20,7 @@ def _get_razorpay_client():
     )
 
 
+
 def _submit_pending_refund(refund_id):
     """
     Submit or safely retry an existing pending refund.
@@ -33,7 +32,6 @@ def _submit_pending_refund(refund_id):
     """
 
     try:
-
         refund = Refund.objects.select_related(
             "payment"
         ).get(pk=refund_id)
@@ -89,15 +87,19 @@ def _submit_pending_refund(refund_id):
                     "Refund request outcome is uncertain. "
                     "Retry using the same idempotency key."
                 )
-                refund.save(
-                    update_fields=["error_message", "updated_at"]
-                )
 
+                refund.save(
+                    update_fields=[
+                        "error_message",
+                        "updated_at"
+                    ]
+                )
 
         return refund
 
     try:
         result = response.json()
+
     except ValueError:
         result = {}
 
@@ -105,7 +107,6 @@ def _submit_pending_refund(refund_id):
         result = {}
 
     with transaction.atomic():
-
         refund = Refund.objects.select_for_update().get(
             pk=refund_id
         )
@@ -120,12 +121,14 @@ def _submit_pending_refund(refund_id):
             )
 
             refund.save(
-                update_fields=["error_message", "updated_at"]
+                update_fields=[
+                    "error_message",
+                    "updated_at"
+                ]
             )
 
             return refund
 
-        # Do not mark a conflict as failed.
         if response.status_code == 409:
             refund.error_message = (
                 "Razorpay is still processing this refund request. "
@@ -133,7 +136,10 @@ def _submit_pending_refund(refund_id):
             )
 
             refund.save(
-                update_fields=["error_message", "updated_at"]
+                update_fields=[
+                    "error_message",
+                    "updated_at"
+                ]
             )
 
             return refund
@@ -168,30 +174,26 @@ def _submit_pending_refund(refund_id):
 
             return refund
 
-        # Validate Razorpay's response.
+        # Validate Razorpay's response payment ID.
         if result.get("payment_id") != payment_reference:
             refund.error_message = (
                 "Razorpay response payment ID did not match. "
                 "Manual reconciliation is required."
             )
 
-        refund.save()
-
-        if refund.status in ("processed", "failed"):
-            notification_status = refund.status
-
-            transaction.on_commit(
-                lambda rid=refund.pk, status=notification_status:
-                    send_refund_status_email(
-                        rid,
-                        expected_status=status
-                    )
+            refund.save(
+                update_fields=[
+                    "error_message",
+                    "updated_at"
+                ]
             )
-            
-        return refund
 
+            return refund
+
+        # Validate Razorpay's response amount.
         try:
             response_amount = int(result.get("amount", 0))
+
         except (TypeError, ValueError):
             response_amount = 0
 
@@ -202,11 +204,15 @@ def _submit_pending_refund(refund_id):
             )
 
             refund.save(
-                update_fields=["error_message", "updated_at"]
+                update_fields=[
+                    "error_message",
+                    "updated_at"
+                ]
             )
 
             return refund
 
+        # Validate Razorpay's refund ID.
         razorpay_refund_id = result.get("id")
 
         if not razorpay_refund_id:
@@ -216,13 +222,17 @@ def _submit_pending_refund(refund_id):
             )
 
             refund.save(
-                update_fields=["error_message", "updated_at"]
+                update_fields=[
+                    "error_message",
+                    "updated_at"
+                ]
             )
 
             return refund
 
         refund.razorpay_refund_id = razorpay_refund_id
 
+        # Synchronize the refund status.
         razorpay_status = result.get("status")
 
         if razorpay_status == "processed":
@@ -249,8 +259,19 @@ def _submit_pending_refund(refund_id):
 
         refund.save()
 
-    return refund
+        # Send an email only for final refund statuses.
+        if refund.status in ("processed", "failed"):
+            notification_status = refund.status
 
+            transaction.on_commit(
+                lambda rid=refund.pk, status=notification_status:
+                    send_refund_status_email(
+                        rid,
+                        expected_status=status
+                    )
+            )
+
+        return refund
 
 def issue_refund(
     payment_id,
